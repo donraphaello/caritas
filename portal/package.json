@@ -1,0 +1,11 @@
+{
+  "name": "caritas-portal",
+  "private": true,
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0",
+    "exceljs": "^4.4.0"
+  }
+}
