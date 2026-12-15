@@ -2,7 +2,8 @@
   "name": "caritas-portal",
   "private": true,
   "scripts": {
-    "test": "node test.mjs"
+    "build": "node build-demo.mjs",
+    "test": "node test.mjs && node demo-test.mjs"
   },
   "devDependencies": {
     "jsdom": "31.3.0",
