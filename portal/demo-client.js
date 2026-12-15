@@ -19,7 +19,7 @@ function examples(){
  ['Språkkafé',1,'17:00','Kaférommet',4,[0,4,7],'Vi snakker om hva vi pleier å lage til middag. Ta gjerne med en oppskrift.'],
  ['Åpent verksted for jobbsøkere',2,'12:00','Kursrom 1',3,[5,1],'Ta med en stillingsannonse du er interessert i. Vi hjelper deg med CV og søknad.'],
  ['Planlegging for norsklærerne',3,'18:30','Møterommet',2,[0,2],'Vi fordeler gruppene og går gjennom undervisningsmateriellet.',true],
- ['Tur langs elva',5,'11:00','Oppmøte i Vesterngata 5',3,[6],'Vi går i rolig tempo. Ta med noe å drikke og sko som tåler været.'],
+ ['Tur langs elva',5,'11:00','Oppmøte i Vesterngata 5B',3,[6],'Vi går i rolig tempo. Ta med noe å drikke og sko som tåler været.'],
  ['Leksehjelp',7,'16:30','Kursrom 2',4,[2,5,8,1],'Ta med skolearbeid eller et brev du ønsker hjelp til å forstå.'],
  ['Felles lunsj',9,'12:30','Kaférommet',5,[8,0,9],'Vi lager suppe sammen. Vil du hjelpe til på kjøkkenet, kan du komme kl. 11.30.'],
  ['Frivilligkveld',12,'18:00','Storsalen',2,[3],'Velkommen til en kveld med erfaringsdeling og enkel kveldsmat.',true],
@@ -46,7 +46,7 @@ function examples(){
  const index=base+j
  return [names[index]+' '+surnames[index%10],['3510','3511','3512','3513','3514','3515'][j%6],'Hønefoss',tels(101+index),index%2?'Mann':'Kvinne',1968+(index*7)%37,days.filter(([d],k)=>d<today()&&(j*3+k*5)%11>1).map(([d])=>d)]
  })
- courses.push({id:'kurs-'+courses.length,rev:1,data:JSON.stringify({title,days,people:people.map((p,j)=>[...p,'elev'+(base+j)+'@example.invalid']),teachers:base===0||base===14?[actors[2][0]]:[],messages:[{date:today(),text:'Til neste gang: Skriv fem setninger om hva du gjorde i helgen.'}],limit,open,info:'Vesterngata 5 · '+fmt(days[0][0])+' – '+fmt(days.at(-1)[0])+' kl. '+time+'. '+count+' samlinger à to timer. Bruk bare oppdiktede opplysninger i demoen.'})})
+ courses.push({id:'kurs-'+courses.length,rev:1,data:JSON.stringify({title,days,people:people.map((p,j)=>[...p,'elev'+(base+j)+'@example.invalid']),teachers:base===0||base===14?[actors[2][0]]:[],messages:[{date:today(),text:'Til neste gang: Skriv fem setninger om hva du gjorde i helgen.'}],limit,open,info:'Vesterngata 5B · '+fmt(days[0][0])+' – '+fmt(days.at(-1)[0])+' kl. '+time+'. '+count+' samlinger à to timer. Bruk bare oppdiktede opplysninger i demoen.'})})
  }
  course('A1–A2 · tirsdag kveld',2,'17:00',-9,12,14,16,false,0)
  course('A1 · mandag formiddag',1,'10:00',2,10,9,15,true,14)
@@ -175,6 +175,7 @@ async function start(){
  style.textContent=css+' .trial{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;padding:6px 12px;background:#f5ede6;font-size:14px}.trial a,.trial button{background:none;border:0;text-decoration:underline;color:#610808;padding:2px}.trial select{font-size:14px;padding:4px 8px;margin:0}'
  document.head.append(style)
  document.body.replaceChildren(...Array.from(doc.body.childNodes))
+ if(path==='/bidra'){const qr=document.querySelector('.gift img');if(qr){qr.alt='Vipps-kode skjult i demoen';qr.removeAttribute('src');qr.replaceWith(document.createTextNode('QR-koden vises på hovedsiden.'))}}
  if(window.self===window.top||internal||!storeOK||path==='/deltaker'){
  const bar=document.createElement('div');bar.className='trial'
  if(window.self===window.top)bar.append('Demo · Bruk bare oppdiktede data')
@@ -194,6 +195,7 @@ async function start(){
  document.body.prepend(bar)
  }
  for(const a of document.querySelectorAll('a')){
+ if(a.href===vippsURL)a.onclick=ev=>{ev.preventDefault();alert('Betaling er slått av i demoen.')}
  if(a.protocol==='mailto:')a.onclick=ev=>{ev.preventDefault();alert('E-post er slått av i demoen.')}
  if(a.pathname==='/cdn-cgi/access/logout')a.href='/ut'
  if(a.target==='_blank')a.removeAttribute('target')

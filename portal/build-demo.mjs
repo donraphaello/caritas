@@ -6,7 +6,7 @@ export function makeDemo(source,clientCode,serverCode){
  const safe=common.replaceAll('await fetch(', 'await window.demoRequest(').replace(/if\('serviceWorker' in navigator\).*?\n/,'\n')
  if(safe.includes('await fetch(')||!safe.includes('function workspace')||!safe.includes('function front('))throw Error('Review portal compatibility')
  const bundle='(function(){\n'+safe+'\n'+cut('const css=', 'const logo=')+'\n'+clientCode+'\n})();'
- return cut('const asset=', 'export default')+cut('const logo=', 'const big=')+'\nconst bundle='+JSON.stringify(bundle)+'\n'+serverCode
+ return cut('const asset=', 'export default')+cut('const logo=', 'const vippsPNG=')+'\nconst bundle='+JSON.stringify(bundle)+'\n'+serverCode
 }
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8')
 writeFileSync(new URL('demo.mjs',import.meta.url),makeDemo(read('site.mjs'),read('demo-client.js'),read('demo-http.js')))

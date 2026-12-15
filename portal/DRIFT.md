@@ -11,3 +11,9 @@ Kjør portal/schema.sql på D1 ved førstegangsoppsett eller oppgradering. Behol
 
 ## Frivillighet og arrangementer
 Ved godkjenning erstattes søknaden av en redigerbar profil. Ved eksisterende e-post beholdes profilfeltene og oppgaver suppleres. En profil i registeret gir ingen innlogging. Aktiviteter eies av den som oppretter dem, systemansvarlig kan omfordele ansvar til andre med aktivitetsrollen. Velg mellom åpent og påmelding, samt navn eller kun antall etter avslutning. Antallet som møtte registreres separat. I navngitt historikk inkluderer kopieringsknappen bare tidligere påmeldte som ba om invitasjoner.
+
+## Oppgaver og kategorier
+Personer → Administrer kategorier er tilgjengelig for brukere med tilgang til Personer. Lagre endringer per rad. Pilene lagrer samtidig og flytter én plass. Valgene for oversikten (inkludert blindkopi) og interesseskjemaet på Bidra er uavhengige. I profilene kan alle kategorier fortsatt tildeles. Bare kategorier uten tilordninger eller ubehandlede ønsker kan slettes. Kategoriene lagres i portal_records med stabile nøkler, slik at det er trygt å endre navn.
+
+## Bidra
+Hovedsiden bruker originalfilen for Vipps #858984 som innebygd PNG. Mobilknappen peker til nøyaktig samme URL som QR-koden. Ved bytte av mottaker må både nummer, lenke og bilde oppdateres. Betalingslenken er deaktivert og QR-koden utelatt i demoen. Gateadresse, telefon og e-post ligger i den felles bunnteksten.
