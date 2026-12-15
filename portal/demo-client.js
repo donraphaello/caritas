@@ -1,7 +1,7 @@
 const actors=[
  ['admin@example.invalid','Administrator','Andrea Berg'],
  ['frivillig@example.invalid','Frivillig','Mikkel Solås'],
- ['kurs@example.invalid','Kursansvarlig','Hanna Lund'],
+ ['kurs@example.invalid','Kursholder','Hanna Lund'],
  ['nett@example.invalid','Nettredaktør','Teo Holm']
 ]
 function examples(){
@@ -10,7 +10,7 @@ function examples(){
  const id=(kind,i)=>kind+':10000000-0000-4000-a000-'+String(i).padStart(12,'0')
  const tels=i=>'0000'+String(i).padStart(4,'0')
  const directory=[...actors.map(x=>x[2]),'Kari Lien','Emir Vik','Norah Bakke','Elias Fall','Amal Hagen','Sigurd Strand','Jasmin Dal','Nora Nord','Jonas Haug','Selma Bergli','Ali Solheim','Vera Eng'].map((name,i)=>({email:actors[i]?.[0]||'hjelper'+i+'@example.invalid',name,phone:tels(i+1),version:1}))
- const staff=actors.slice(1).map(([email],i)=>({email,roles:JSON.stringify([[],['courses'],['web','publish']][i])}))
+ const staff=actors.slice(1).map(([email],i)=>({email,roles:JSON.stringify([[],['teacher'],['web','publish']][i])}))
  const contents=[],shifts=[]
  function add(kind,i,data,age=1,state='live',rev=1){
  contents.push({id:id(kind,i),state,rev,updated:date(-age)+' 10:00:00',data:JSON.stringify(data)})
@@ -26,7 +26,7 @@ function examples(){
  ['Bli kjent med biblioteket',15,'13:00','Ved hovedinngangen',2,[],'Vi ser på hvordan du får lånekort og finner bøker på ulike språk.']
  ]
  events.forEach(([title,offset,time,place,slots,helpers,body,internal],i)=>{
- add('event',i,{title,date:date(offset),time,place,slots,body,scope:internal?'team':'public'},i+1)
+ add('event',i,{title,date:date(offset),time,place,slots,body,manager:actors[0][0],signup:i===1||i===3,history:i===1?'anonymous':'named',scope:internal?'team':'public'},i+1)
  for(const p of helpers)shifts.push({id:id('event',i),email:directory[p].email})
  })
  const post=(i,title,body,scope='public',state='live',rev=1,age=i)=>add('post',i,{title,body,scope},age,state,rev)
@@ -46,14 +46,18 @@ function examples(){
  const index=base+j
  return [names[index]+' '+surnames[index%10],['3510','3511','3512','3513','3514','3515'][j%6],'Hønefoss',tels(101+index),index%2?'Mann':'Kvinne',1968+(index*7)%37,days.filter(([d],k)=>d<today()&&(j*3+k*5)%11>1).map(([d])=>d)]
  })
- courses.push({id:'kurs-'+courses.length,rev:1,data:JSON.stringify({title,days,people,limit,open,info:'Vesterngata 5 · '+fmt(days[0][0])+' – '+fmt(days.at(-1)[0])+' kl. '+time+'. '+count+' samlinger à to timer. Bruk bare oppdiktede opplysninger i demoen.'})})
+ courses.push({id:'kurs-'+courses.length,rev:1,data:JSON.stringify({title,days,people:people.map((p,j)=>[...p,'elev'+(base+j)+'@example.invalid']),teachers:base===0||base===14?[actors[2][0]]:[],messages:[{date:today(),text:'Til neste gang: Skriv fem setninger om hva du gjorde i helgen.'}],limit,open,info:'Vesterngata 5 · '+fmt(days[0][0])+' – '+fmt(days.at(-1)[0])+' kl. '+time+'. '+count+' samlinger à to timer. Bruk bare oppdiktede opplysninger i demoen.'})})
  }
  course('A1–A2 · tirsdag kveld',2,'17:00',-9,12,14,16,false,0)
  course('A1 · mandag formiddag',1,'10:00',2,10,9,15,true,14)
  course('B1 · torsdag kveld',4,'18:00',2,12,12,12,true,23)
  course('A2 · onsdag ettermiddag',3,'15:30',-13,12,10,14,false,35)
- const requests=names.slice(45).map((name,i)=>({id:i+1,course:i<3?'kurs-1':'kurs-2',data:JSON.stringify([name+' '+surnames[i],tels(200+i)])}))
- return {staff,directory,contents,shifts,courses,requests}
+ const requests=names.slice(45).map((name,i)=>({id:i+1,course:i<3?'kurs-1':'kurs-2',data:JSON.stringify([name+' '+surnames[i],'3514','Hønefoss',tels(200+i),'Mann',1991,[],'ny'+i+'@example.invalid'])}))
+ const local={}
+ directory.forEach((p,i)=>local['profile:'+p.email]={version:1,tasks:[groups[i%groups.length],groups[(i+2)%groups.length]],languages:'Norsk og engelsk',skills:'Planlegging',interest:'Ettermiddager'})
+ local['application:'+crypto.randomUUID()]={version:1,name:'Maja Lind',email:'maja@example.invalid',phone:'00000000',skills:'Hjelper gjerne med lekser',languages:'Norsk og polsk',interest:'Tirsdager',wishes:['Språkkafé'],created:today()}
+ local['guest:'+id('event',1)]={version:1,count:2,until:date(2),names:directory.slice(0,2).map(({name,email})=>({name,email}))}
+ return {staff,directory,contents,shifts,courses,requests,local}
 }
 // The same portal queries run against tab-local rows in the demo.
 function memory(db){
@@ -119,17 +123,22 @@ function memory(db){
  }else throw Error('Ukjent demoendring')
  return 1
  }
- return {prepare(s){
+ return {local:db.local,prepare(s){
  let args=[]
  return {s,bind(...values){args=values;return this},first(){return rows(s,args)[0]},all(){return {results:rows(s,args)}},run(last){return {meta:{changes:change(s,args,last)}}}}
  },batch(stmts){let last=0;return stmts.map(x=>{if(x.s.startsWith('SELECT'))return x.all();const result=x.run(last);last=result.meta.changes;return result})}}
 }
 async function start(){
- const key='caritas-demo-2026-v2'
+ const key='caritas-demo-2026-v3'
  const path=location.pathname,q=new URLSearchParams(location.search)
  let storeOK=true,session
  try{session=JSON.parse(sessionStorage.getItem(key));sessionStorage.setItem('probe','1');sessionStorage.removeItem('probe')}catch{storeOK=false}
  const state=session?.state||examples()
+ const studentCode='11111111111111111111111111111111'
+ if(!session){
+ const c=JSON.parse(state.courses[0].data)
+ c.people[0][8]=await digest(studentCode);state.courses[0].data=JSON.stringify(c)
+ }
  let role=session?.role||0
  function persist(){
  if(!storeOK)return
@@ -145,16 +154,18 @@ async function start(){
  window.demoRequest=async (p,options)=>{
  const req={json:async()=>JSON.parse(options.body)}
  let res
- if(p==='/norsk')res=await courseAPI(req,db,false)
+ if(p==='/deltaker')res=await student(req,db)
+ else if(p==='/aktiviteter'||p==='/bidra')res=await signup(req,db)
+ else if(p==='/norsk')res=await courseAPI(req,db,false)
  else if(!internal||role&&!member)res=denied()
- else if(p==='/frivillig?del=kurs')res=user.can('courses')?await courseAPI(req,db,true):denied()
+ else if(p==='/frivillig?del=kurs')res=user.can('courses')||user.can('teacher')?await courseAPI(req,db,user):denied()
  else if(p==='/frivillig')res=await action(req,db,user)
  else res=denied()
  if(res.ok)persist()
  return res
  }
  const pageName=path==='/'?'start':path.slice(1)
- const res=internal?role&&!member?denied():await workspace(db,user,q,del):await front(Object.hasOwn(publicPages,pageName)?pageName:'start',db)
+ const res=path==='/deltaker'?studentPage():internal?role&&!member?denied():await workspace(db,user,q,del):await front(Object.hasOwn(publicPages,pageName)?pageName:'start',db)
  const source=res.ok?await res.text():await layout('Ingen tilgang',heading('Denne rollen har ikke tilgang')+link('/frivillig','Til oversikten'),null).text()
  const doc=new DOMParser().parseFromString(source,'text/html')
  const scripts=Array.from(doc.querySelectorAll('script'),el=>{const code=el.textContent;el.remove();return code})
@@ -164,9 +175,10 @@ async function start(){
  style.textContent=css+' .trial{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;padding:6px 12px;background:#f5ede6;font-size:14px}.trial a,.trial button{background:none;border:0;text-decoration:underline;color:#610808;padding:2px}.trial select{font-size:14px;padding:4px 8px;margin:0}'
  document.head.append(style)
  document.body.replaceChildren(...Array.from(doc.body.childNodes))
- if(window.self===window.top||internal||!storeOK){
+ if(window.self===window.top||internal||!storeOK||path==='/deltaker'){
  const bar=document.createElement('div');bar.className='trial'
  if(window.self===window.top)bar.append('Demo · Bruk bare oppdiktede data')
+ if(path==='/deltaker')bar.innerHTML+='<a href="/deltaker#'+studentCode+'" onclick="location.replace(this.href);location.reload();return false">Prøv som kursdeltaker</a>'
  if(internal){
  const picker=document.createElement('select')
  picker.setAttribute('aria-label','Vis som')
@@ -190,4 +202,4 @@ async function start(){
  const script=document.createElement('script');script.textContent=code;document.body.append(script)
  }
 }
-start().catch(err=>{console.error(err);document.body.textContent='Kunne ikke åpne demoen. ';const a=document.createElement('a');a.href='/';a.textContent='Start på nytt';a.onclick=()=>{try{sessionStorage.removeItem('caritas-demo-2026-v2')}catch{}};document.body.append(a)})
+start().catch(err=>{console.error(err);document.body.textContent='Kunne ikke åpne demoen. ';const a=document.createElement('a');a.href='/';a.textContent='Start på nytt';a.onclick=()=>{try{sessionStorage.removeItem('caritas-demo-2026-v3')}catch{}};document.body.append(a)})

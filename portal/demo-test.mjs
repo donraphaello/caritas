@@ -4,11 +4,11 @@ import worker from './demo.mjs'
 const origin='https://caritas-demo.katolsk.workers.dev'
 const get=async(path)=>process.argv.includes('--live')?fetch(origin+path):worker.fetch(new Request(origin+path))
 const source=await (await get('/demo.js')).text()
-const key='caritas-demo-2026-v2'
+const key='caritas-demo-2026-v3'
 let session
 async function view(path,role=0){
  const html=await (await get(path)).text()
- const {window:w}=new JSDOM(html,{url:origin+path,runScripts:'dangerously',beforeParse(w){Object.assign(w,{Response,Request,Blob,TextEncoder,TextDecoder});w.confirm=()=>true;w.alert=msg=>{throw Error(msg)}}})
+ const {window:w}=new JSDOM(html,{url:origin+path,runScripts:'dangerously',beforeParse(w){Object.defineProperty(w,'crypto',{value:crypto});Object.assign(w,{Response,Request,Blob,TextEncoder,TextDecoder});w.confirm=()=>true;w.alert=msg=>{throw Error(msg)}}})
  if(session){session.role=role;w.sessionStorage.setItem(key,JSON.stringify(session))}
  w.eval(source);await new Promise(r=>setTimeout(r,35))
  const doc=w.document
@@ -24,7 +24,7 @@ v=await view('/norsk')
 assert.equal(v.doc.querySelectorAll('form').length,2)
 assert(v.text.includes('venteliste'))
 const p='/frivillig',course=p+'?del=kurs'
-assert.equal((await v.call('/norsk',{action:'apply',id:'kurs-1',name:'Test',telephone:'00000000'})).status,200)
+assert.equal((await v.call('/norsk',{action:'apply',id:'kurs-1',person:['Test','0151','Oslo','00000000','Mann',1981,'test@example.org']})).status,200)
 v=await view(p)
 assert(v.text.includes('6 ubehandlede')&&v.text.includes('Planlegging for norsklærerne'))
 v=await view(course)
@@ -44,6 +44,11 @@ assert.equal((await v.call(course,{action:'list'})).status,403)
 v=await view(p,3)
 assert.equal((await v.call(p,{op:'content',id:'page:start',value:{title:'Byttet tittel'},state:'live',rev:0})).status,200)
 assert((await view('/')).text.includes('Byttet tittel'))
+v=await view(course,2)
+assert(!v.doc.querySelector('#title')&&!v.doc.querySelector('[data-act="reports"]'))
+assert.equal((await (await v.call(course,{action:'list'})).json()).courses.length,2)
+v=await view('/deltaker')
+assert.equal((await v.call('/deltaker',{code:'1'.repeat(32)})).status,200)
 session=null
 assert(!(await view('/')).text.includes('Byttet tittel'))
 console.log('Demo OK: public, admin, courses, shifts, posts, roles, isolation')

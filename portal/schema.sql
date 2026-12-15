@@ -6,3 +6,4 @@ CREATE TABLE IF NOT EXISTS contents(id TEXT NOT NULL, rev INTEGER NOT NULL, stat
 CREATE TABLE IF NOT EXISTS shifts(id TEXT NOT NULL, email TEXT NOT NULL, PRIMARY KEY(id,email));
 CREATE VIEW IF NOT EXISTS current_content AS SELECT * FROM contents c WHERE rev=(SELECT max(rev) FROM contents WHERE id=c.id);
 CREATE VIEW IF NOT EXISTS live_content AS SELECT * FROM contents c WHERE state='live' AND rev=(SELECT max(rev) FROM contents WHERE id=c.id AND state!='draft');
+CREATE TABLE IF NOT EXISTS portal_records (key TEXT PRIMARY KEY, value TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1);
