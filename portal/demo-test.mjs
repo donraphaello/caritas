@@ -4,7 +4,7 @@ import worker from './demo.mjs'
 const origin='https://caritas-demo.katolsk.workers.dev'
 const get=async(path)=>process.argv.includes('--live')?fetch(origin+path):worker.fetch(new Request(origin+path))
 const source=await (await get('/demo.js')).text()
-const key='caritas-demo-2026-v3'
+const key='caritas-demo-2026-v6'
 let session
 async function view(path,role=0){
  const html=await (await get(path)).text()
@@ -26,7 +26,7 @@ assert(v.text.includes('venteliste'))
 const p='/frivillig',course=p+'?del=kurs'
 assert.equal((await v.call('/norsk',{action:'apply',id:'kurs-1',person:['Test','0151','Oslo','00000000','Mann',1981,'test@example.org']})).status,200)
 v=await view(p)
-assert(v.text.includes('6 ubehandlede')&&v.text.includes('Planlegging for norsklærerne'))
+assert(v.text.includes('5 på venteliste')&&v.text.includes('Planlegging for norsklærerne'))
 v=await view(course)
 assert.equal(v.doc.querySelectorAll('tbody tr').length,14)
 assert.equal(v.doc.querySelectorAll('[data-person]').length,168)

@@ -1,12 +1,13 @@
 {
   "name": "caritas-portal",
   "private": true,
+  "version": "6.0.0-rc.1",
   "scripts": {
-    "build": "node build-demo.mjs",
-    "test": "node test.mjs && node demo-test.mjs"
+    "build": "node build.mjs",
+    "test": "npm run build && node test.mjs && node mail-test.mjs && node demo-test.mjs && node flow-test.mjs"
   },
   "devDependencies": {
     "jsdom": "31.3.0",
-    "exceljs": "^4.4.0"
+    "exceljs": "4.4.0"
   }
 }
