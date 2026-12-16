@@ -1,0 +1,5 @@
+node_modules/
+Caritas-v6.html
+.dev.vars*
+.env*
+.wrangler/

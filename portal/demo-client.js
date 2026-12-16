@@ -52,8 +52,8 @@ function examples(){
  course('A1 · mandag formiddag',1,'10:00',2,10,9,15,true,14)
  course('B1 · torsdag kveld',4,'18:00',2,12,12,12,true,23)
  course('A2 · onsdag ettermiddag',3,'15:30',-13,12,10,14,false,35)
- const requests=names.slice(45).map((name,i)=>({id:i+1,course:i<3?'kurs-1':'kurs-2',data:JSON.stringify([name+' '+surnames[i],'3514','Hønefoss',tels(200+i),'Mann',1991,[],'ny'+i+'@example.invalid'])}))
- const local={}
+ const requests=names.slice(45).map((name,i)=>({id:i+1,course:'kurs-2',data:JSON.stringify([name+' '+surnames[i],'3514','Hønefoss',tels(200+i),'Mann',1991,[],'ny'+i+'@example.invalid'])}))
+ const local={'board:Norskkurs':{version:1,posts:[{title:'Nye lærebøker',text:'Bøkene står i skapet på kursrommet. Ta med et sett til neste time.',date:today()}]}}
  directory.forEach((p,i)=>local['profile:'+p.email]={version:1,tasks:[groups[i%groups.length],groups[(i+2)%groups.length]],languages:'Norsk og engelsk',skills:'Planlegging',interest:'Ettermiddager'})
  local['application:'+crypto.randomUUID()]={version:1,name:'Maja Lind',email:'maja@example.invalid',phone:'00000000',skills:'Hjelper gjerne med lekser',languages:'Norsk og polsk',interest:'Tirsdager',wishes:['Språkkafé'],created:today()}
  local['guest:'+id('event',1)]={version:1,count:2,until:date(2),names:directory.slice(0,2).map(({name,email})=>({name,email}))}
@@ -69,7 +69,7 @@ function memory(db){
  return [...byId.values()].filter(r=>!live||r.state==='live').sort(newest)
  }
  const occupied=id=>shifts.filter(x=>x.id===id)
- const open=()=>courses.map(r=>({id:r.id,...JSON.parse(r.data)})).filter(c=>c.open).map(c=>({id:c.id,title:c.title,info:c.info,atCapacity:c.people.length>=c.limit}))
+ const open=()=>courses.map(r=>({id:r.id,...JSON.parse(r.data)})).filter(c=>c.open).map(c=>({id:c.id,title:c.title,info:c.info,atCapacity:c.people.length>=c.limit||requests.some(q=>q.course===c.id)}))
  function rows(s,[a,b]){
  if(s===openSQL)return open()
  if(s.startsWith('SELECT id FROM courses'))return open().filter(x=>x.id===a)
@@ -80,7 +80,7 @@ function memory(db){
  if(s.startsWith('SELECT * FROM contents'))return contents.filter(x=>x.id===a).sort((x,y)=>y.rev-x.rev)
  if(s.startsWith('SELECT * FROM current_content'))return latest(false).filter(x=>x.id.startsWith(a?a.slice(0,-1):'page:'))
  if(s.startsWith('SELECT * FROM live_content WHERE id=?'))return latest(true).filter(r=>r.id===a||parseRow(r).scope==='public')
- if(s.startsWith('SELECT * FROM live_content WHERE id LIKE'))return latest(true).filter(r=>r.id.startsWith('post:')).slice(0,12)
+ if(s.startsWith('SELECT * FROM live_content WHERE id LIKE'))return latest(true).filter(r=>r.id.startsWith('post:'))
  if(s.startsWith('SELECT c.*'))return latest(true).map(parseRow).filter(x=>x.id.startsWith('event:')&&x.date>=b).sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time)).map(x=>({...x,n:occupied(x.id).length,mine:Number(occupied(x.id).some(r=>r.email===a))}))
  if(s.startsWith('SELECT s.id'))return shifts.map(r=>({...r,name:directory.find(d=>d.email===r.email)?.name}))
  if(s.startsWith('SELECT (SELECT count(*)'))return [{n:courses.length,r:requests.length}]
@@ -129,8 +129,8 @@ function memory(db){
  },batch(stmts){let last=0;return stmts.map(x=>{if(x.s.startsWith('SELECT'))return x.all();const result=x.run(last);last=result.meta.changes;return result})}}
 }
 async function start(){
- const key='caritas-demo-2026-v3'
- const path=location.pathname,q=new URLSearchParams(location.search)
+ const key='caritas-demo-2026-v6'
+ const {pathname:path,searchParams:q}=window.demoRoute
  let storeOK=true,session
  try{session=JSON.parse(sessionStorage.getItem(key));sessionStorage.setItem('probe','1');sessionStorage.removeItem('probe')}catch{storeOK=false}
  const state=session?.state||examples()
@@ -144,11 +144,11 @@ async function start(){
  if(!storeOK)return
  try{sessionStorage.setItem(key,JSON.stringify({state,role}))}catch{throw Error('Ikke plass til flere endringer i fanen.')}
  }
- if(path==='/ut'){try{sessionStorage.removeItem('editor')}catch{}location.replace('/');return}
+ if(path==='/ut'){try{sessionStorage.removeItem('editor')}catch{}window.demoGo('/');return}
  persist()
  const db=memory(state)
  const email=actors[role][0],member=state.staff.find(x=>x.email===email)
- const user={owner:role===0,email,can:k=>!role||!!member&&JSON.parse(member.roles).includes(k)}
+ const user={ownerMail:actors[0][0],owner:role===0,email,can:k=>!role||!!member&&JSON.parse(member.roles).includes(k)}
  const internal=path==='/frivillig'
  const del=q.get('del')||'oversikt'
  window.demoRequest=async (p,options)=>{
@@ -179,17 +179,17 @@ async function start(){
  if(window.self===window.top||internal||!storeOK||path==='/deltaker'){
  const bar=document.createElement('div');bar.className='trial'
  if(window.self===window.top)bar.append('Demo · Bruk bare oppdiktede data')
- if(path==='/deltaker')bar.innerHTML+='<a href="/deltaker#'+studentCode+'" onclick="location.replace(this.href);location.reload();return false">Prøv som kursdeltaker</a>'
+ if(path==='/deltaker')bar.innerHTML+='<a href="/deltaker#'+studentCode+'" onclick="window.demoGo(this.href);location.reload();return false">Prøv som kursdeltaker</a>'
  if(internal){
  const picker=document.createElement('select')
  picker.setAttribute('aria-label','Vis som')
  actors.forEach((a,i)=>picker.add(new Option(a[1],String(i),false,role===i)))
- picker.onchange=()=>{role=Number(picker.value);persist();location.assign('/frivillig')}
+ picker.onchange=()=>{role=Number(picker.value);persist();window.demoGo('/frivillig')}
  bar.append('Vis som',picker)
  }
  if(storeOK){
  const reset=document.createElement('button');reset.textContent='Nullstill demo'
- reset.onclick=()=>{if(confirm('Gjenopprette eksempeldata i denne fanen?')){sessionStorage.removeItem(key);sessionStorage.removeItem('editor');location.replace('/')}}
+ reset.onclick=()=>{if(confirm('Gjenopprette eksempeldata i denne fanen?')){sessionStorage.removeItem(key);sessionStorage.removeItem('editor');window.demoGo('/')}}
  bar.append(reset)
  }else bar.innerHTML+='<a href="https://caritas-demo.katolsk.workers.dev/" target="_blank" rel="noopener">Åpne demoen i egen fane for å beholde endringene</a>'
  document.body.prepend(bar)
@@ -204,4 +204,4 @@ async function start(){
  const script=document.createElement('script');script.textContent=code;document.body.append(script)
  }
 }
-start().catch(err=>{console.error(err);document.body.textContent='Kunne ikke åpne demoen. ';const a=document.createElement('a');a.href='/';a.textContent='Start på nytt';a.onclick=()=>{try{sessionStorage.removeItem('caritas-demo-2026-v3')}catch{}};document.body.append(a)})
+start().catch(err=>{console.error(err);document.body.textContent='Kunne ikke åpne demoen. ';const a=document.createElement('a');a.href='/';a.textContent='Start på nytt';a.onclick=()=>{try{sessionStorage.removeItem('caritas-demo-2026-v6')}catch{}};document.body.append(a)})

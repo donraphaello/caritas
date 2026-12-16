@@ -1,0 +1,10 @@
+<!doctype html><html lang="nb"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caritas Hønefoss · Demo v6</title><body><script>
+window.demoRoute=new URL(new URLSearchParams(location.search).get('side')||'/frivillig','https://demo.invalid')
+window.demoGo=value=>{
+ const url=new URL(value,'https://demo.invalid')
+ location.assign('?side='+encodeURIComponent(url.pathname+url.search)+url.hash)
+}
+document.addEventListener('click',ev=>{
+ const a=ev.target.closest('a'),href=a?.getAttribute('href')
+ if(href?.startsWith('/')&&!ev.defaultPrevented){ev.preventDefault();demoGo(href)}
+});
